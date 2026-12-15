@@ -1,55 +1,46 @@
-[README.md](https://github.com/user-attachments/files/34362317/README.md)
-# BIST 100 Telegram Haber & Beklenti Botu
+# BIST Telegram News Digest
 
-Haber kaynaklarını (Google News, Bloomberg HT, AA…) sürekli tarar, her haberi **Gemini** ile BIST 100'e etkisi
-açısından analiz eder ve önemli olanları Telegram'dan anında bildirir. Ayrıca endeks verisiyle (Yahoo Finance)
-birleştirip **yükseliş/düşüş beklentisi** üretir.
+RSS akışlarındaki finans haberlerinin başlık ve kaynak bağlantılarını Telegram'da gösteren küçük bir Python botu. Bot haberleri kendi içinde analiz etmez, fiyat tahmini yapmaz ve yatırım tavsiyesi üretmez.
 
-> ⚠️ Hiçbir sistem piyasa yönünü kesin bilemez. Bot "hata payını azaltmak" için aşağıdaki önlemleri alır
-> ama çıktılar **yatırım tavsiyesi değildir**; kendi `/dogruluk` istatistiğini tutar, kararı bu orana göre verin.
+## Özellikler
+
+- RSS ve Atom kaynaklarını okur; tek bir kaynak çalışmadığında diğerlerini kullanmaya devam eder.
+- Başlıkları tekilleştirir ve kaynağın bağlantısıyla birlikte gösterir.
+- Yalnızca .env içinde izin verilen Telegram sohbetine yanıt verir.
+- Başlık ve bağlantı dışında haber metnini yeniden yayımlamaz.
+- Python 3.11+ standart kütüphanesiyle çalışır; üçüncü taraf paket gerektirmez.
 
 ## Kurulum
 
-1. **Telegram botu:** Telegram'da `@BotFather` → `/newbot` → token'ı kopyalayın.
-2. **Gemini anahtarı:** https://aistudio.google.com/apikey
-3. `.env.example` dosyasını `.env` olarak kopyalayıp `TELEGRAM_BOT_TOKEN` ve `GEMINI_API_KEY` alanlarını doldurun.
-4. Botu başlatın: `start_bot.bat` (çökerse kendiliğinden yeniden başlar).
-5. Telegram'da botunuza `/start` yazın → bot **chat id**'nizi söyler → `.env` içindeki `TELEGRAM_CHAT_ID`'ye yazıp
-   botu yeniden başlatın. (Bundan sonra bot yalnızca sizin sohbetinize cevap verir.)
+1. Python 3.11 veya üzerini kurun.
+2. Telegram'da BotFather ile bir bot oluşturun ve token'ı alın.
+3. .env.example dosyasını .env adıyla kopyalayın. TELEGRAM_BOT_TOKEN alanını doldurun.
+4. Telegram'da botunuza özel sohbetten /start gönderin.
+5. Proje klasöründe python -m bistbot.chat_id komutunu çalıştırın. Yazdırılan sohbet kimliğini .env içindeki TELEGRAM_CHAT_ID alanına ekleyin.
+6. RSS akışlarını RSS_FEEDS alanında virgülle ayırarak belirtin.
+7. Botu başlatın:
 
-Bilgisayar açılışında otomatik başlatmak için `start_bot.bat` kısayolunu `shell:startup` klasörüne koyabilirsiniz.
-Bot yalnızca bilgisayar açıkken ve internet varken çalışır; 7/24 için bir sunucu/VPS'te çalıştırın.
+    python -m bistbot.bot
+
+Windows'ta isterseniz .venv oluşturabilirsiniz. .env dosyanızı veya bot token'ınızı GitHub'a yüklemeyin.
 
 ## Komutlar
-`/beklenti` `/piyasa` `/haberler` `/dogruluk` `/durum` `/yardim`
 
-## Ne zaman mesaj gelir?
-| Mesaj | Koşul |
-|---|---|
-| 🟢/🔴 Haber uyarısı | Gemini: etki ≥ 3/5, güven ≥ %65, BIST ilgisi ≥ %55, söylenti değil, haber ≤ 90 dk önce |
-| 📊 Bülten | Hafta içi 09:45, 13:00, 18:15 (TSİ) |
-| 📊 Beklenti değişti | Yön net biçimde değişirse (histerezisli) |
-| 📈 Fiyat şoku | Endeks önceki kapanışa göre ±%1, 2, 3, 5'i geçerse (gün başına bir kez) |
-| ⚠️ Sistem uyarısı | Bir görev 5 kez üst üste başarısız olur / Gemini çalışmaz |
+- /haberler — kaynaklardan en fazla MAX_ARTICLES başlık getirir.
+- /kaynaklar — yapılandırılmış kaynakların alan adlarını gösterir.
+- /yardim — yardım mesajını gösterir.
 
-## Hata payını azaltan önlemler
-- **Çoklu doğrulama:** Aynı haber farklı kaynaklarda tekilleştirilir; farklı kaynak sayısı beklenti ağırlığını artırır.
-- **Katı eşikler:** Uyarı için etki + güven + ilgi eşiklerinin hepsi sağlanmalı; söylenti/kulis haberleri uyarı üretmez.
-- **Uydurmayı engelleme:** Model yalnızca verilen metne dayanır, çıktı şema ile zorlanır ve kod tarafında doğrulanır;
-  geçersiz çıktı kabul edilmez.
-- **Bayat haber engeli:** 90 dakikadan eski haberler için anlık uyarı gitmez, beklentide zamanla etkisi azalır.
-- **Çelişki tespiti:** Haber ve teknik sinyaller çelişirse sinyal gücü düşürülür.
-- **Dayanıklılık:** Her kaynak/görev bağımsız hata yakalar, yeniden dener, Telegram 429/ağ hatalarında geri çekilir;
-  Gemini kapalıysa haberler 5 denemeye kadar bekletilir, sonra zayıf analize düşer (zayıf analiz asla uyarı üretmez).
-- **Ölçüm:** Gönderilen her beklenti ≥4 saat sonraki gerçek fiyatla karşılaştırılır → `/dogruluk`.
+Google News arama akışı .env.example içinde örnek olarak verilmiştir. İstediğiniz başka RSS/Atom URL'lerini de ekleyebilirsiniz. Akış içeriği kaynaklara aittir; kaynağın kullanım koşullarını ve atıf beklentilerini kontrol edin.
 
-## Test
+## Sınırlar
 
-```
-.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+- Haberlerin doğruluğunu bağımsız olarak doğrulamaz.
+- BIST verisi, teknik gösterge, sinyal, beklenti veya performans ölçümü sağlamaz.
+- Ağ erişimi gerektirir; her akışın kullanılabilirliği ve yayın koşulları kaynağa bağlıdır.
 
-## Notlar
-- Seans saatleri 10:00–18:00 varsayılır; resmi tatiller dikkate alınmaz (tatilde fiyat verisi güncellenmez, bot bunu yok sayar).
-- Eşikler ve aralıklar `.env` ile ayarlanabilir (`.env.example`).
-- Günlükler: `logs/bot.log`, veritabanı: `data/bot.sqlite3`.
+## English
+
+A small Python Telegram bot that reads configured RSS/Atom feeds and replies with headlines and source links. It does not analyze news, forecast prices, or provide investment advice. It uses only the Python 3.11+ standard library and only responds to the chat ID configured in .env.
+
+See the setup and command sections above. Keep .env and the Telegram token out of Git.
+
